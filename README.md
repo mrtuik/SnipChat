@@ -11,7 +11,7 @@ It talks to YouTube Music through the InnerTube API, so **no API key is needed**
 - Chat + dating features are planned for the next version
 
 ## Earlier LoveMusic changes
-- New name, package (`com.lovemusic.app`) and launcher icon (heart + sound-wave)
+- New name, package (`com.snipchat.tuik`) and launcher icon (heart + sound-wave)
 - Your own logo as launcher icon (red chat-bubble + music note), adaptive + themed icon
 - **Glass + Aurora design**: drifting pink/violet aurora glow behind Home and the player, translucent glass surfaces
 - **Everything floats**: floating glass navigation pill, floating glass mini-player, rounded artwork with soft shadow

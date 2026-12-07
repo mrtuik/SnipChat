@@ -75,7 +75,7 @@ jobs:
         run: ./gradlew --console=plain assembleFossDebug -x lint --warning-mode summary
         env:
           METROLIST_APP_NAME: Snipchat
-          METROLIST_APPLICATION_ID: com.lovemusic.app
+          METROLIST_APPLICATION_ID: com.snipchat.tuik
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
 
