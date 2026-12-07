@@ -182,6 +182,7 @@ fun AppNavigationBar(
     val pillBorder = Color.White.copy(alpha = 0.14f)
     val selectedTint = Color.White
     val unselectedTint = Color.White.copy(alpha = 0.55f)
+    val profileGreen = Color(0xFF1ED760) // last (profile) tab is green
 
     val scrimColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
     Box(
@@ -279,7 +280,7 @@ fun AppNavigationBar(
                                     .clip(CircleShape)
                                     .border(
                                         if (isSelected) 2.dp else 1.dp,
-                                        if (isSelected) selectedTint else unselectedTint,
+                                        if (isSelected) profileGreen else profileGreen.copy(alpha = 0.6f),
                                         CircleShape,
                                     )
                                     .padding(3.dp)
@@ -298,7 +299,7 @@ fun AppNavigationBar(
                                 Icon(
                                     painter = painterResource(id = R.drawable.account),
                                     contentDescription = label,
-                                    tint = if (isSelected) selectedTint else unselectedTint,
+                                    tint = if (isSelected) profileGreen else profileGreen.copy(alpha = 0.6f),
                                     modifier = Modifier.size(16.dp),
                                 )
                             }

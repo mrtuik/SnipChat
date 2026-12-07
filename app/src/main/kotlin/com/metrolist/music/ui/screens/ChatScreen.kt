@@ -55,6 +55,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -120,35 +122,61 @@ private fun saveThread(
 private fun ChatAvatar(
     letter: String,
     color: Color,
-    size: Int,
+    size: Dp,
+    modifier: Modifier = Modifier,
 ) {
+    // Fully opaque gradient so overlapping circles never show through each other.
     Box(
         modifier =
-            Modifier
-                .size(size.dp)
+            modifier
+                .size(size)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.45f)))),
+                .background(Brush.linearGradient(listOf(color, lerp(color, Color.Black, 0.4f)))),
         contentAlignment = Alignment.Center,
     ) {
-        Text(letter, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size / 2.4f).sp)
+        Text(letter, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value / 2.3f).sp)
     }
 }
 
+/**
+ * Instagram / iMessage style pair avatar: two round photos overlapping diagonally inside one
+ * square, with a cut-out border (matches the background) and a small green "online" dot.
+ */
 @Composable
 private fun ChatPairAvatar(
     friend: ChatFriend,
-    size: Int = 44,
+    size: Dp = 58.dp,
+    showOnline: Boolean = true,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(50))
-                .border(2.dp, friend.ring, RoundedCornerShape(50))
-                .padding(3.dp),
-    ) {
-        ChatAvatar(friend.nameA, friend.ring, size)
-        Spacer(Modifier.width(2.dp))
-        ChatAvatar(friend.nameB, friend.tint, size)
+    val cutout = MaterialTheme.colorScheme.background
+    val circle = size * 0.68f
+    Box(modifier = Modifier.size(size)) {
+        ChatAvatar(
+            letter = friend.nameA,
+            color = friend.ring,
+            size = circle,
+            modifier = Modifier.align(Alignment.TopStart),
+        )
+        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+            ChatAvatar(
+                letter = friend.nameB,
+                color = friend.tint,
+                size = circle,
+                modifier = Modifier.border(2.5.dp, cutout, CircleShape),
+            )
+        }
+        if (showOnline) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(size * 0.26f)
+                        .border(2.dp, cutout, CircleShape)
+                        .padding(2.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF2ED573)),
+            )
+        }
     }
 }
 
@@ -218,6 +246,7 @@ fun ChatListScreen(navController: NavController) {
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 16.sp,
                         )
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = last?.let { (if (it.mine) "You: " else "") + it.text.replace('\n', ' ') } ?: "Tap to start chatting",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -283,7 +312,7 @@ fun ChatThreadScreen(
                 )
             }
             Spacer(Modifier.width(4.dp))
-            ChatPairAvatar(friend, size = 32)
+            ChatPairAvatar(friend, size = 42.dp, showOnline = false)
             Spacer(Modifier.width(10.dp))
             Text(
                 friend.title,

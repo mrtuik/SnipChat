@@ -21,7 +21,8 @@ val NavigationBarHeight = 80.dp
 val SlimNavBarHeight = 64.dp
 val MiniPlayerHeight = 64.dp
 val MinMiniPlayerHeight = 16.dp
-val MiniPlayerBottomSpacing = 6.dp // Space between MiniPlayer and NavigationBar
+val MiniPlayerBottomSpacing = 6.dp // Space between MiniPlayer and bottom edge when no nav bar is shown
+val MiniPlayerNavGap = 4.dp // Visible gap between MiniPlayer and the floating nav pill
 val QueuePeekHeight = 64.dp
 val AppBarHeight = 64.dp
 

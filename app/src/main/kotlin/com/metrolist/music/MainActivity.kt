@@ -157,6 +157,7 @@ import com.metrolist.music.constants.ListenTogetherUsernameKey
 import com.metrolist.music.constants.LyricsProviderOrderKey
 import com.metrolist.music.constants.MiniPlayerBottomSpacing
 import com.metrolist.music.constants.MiniPlayerHeight
+import com.metrolist.music.constants.MiniPlayerNavGap
 import com.metrolist.music.constants.NavigationBarAnimationSpec
 import com.metrolist.music.constants.NavigationBarHeight
 import com.metrolist.music.constants.PauseListenHistoryKey
@@ -861,9 +862,19 @@ class MainActivity : FragmentActivity() {
                             if (isScrollRoute) {
                                 0.dp
                             } else {
+                                // The floating nav pill starts pillTopPadding below the top of the
+                                // nav container, so measure the mini player gap from the pill, not
+                                // from the container (that was leaving a big empty gap).
+                                val pillTopPadding = if (slimNav) 4.dp else 8.dp
                                 bottomInset +
-                                    (if (!showRail && shouldShowNavigationBar) navPadding else 0.dp) +
-                                    (if (useNewMiniPlayerDesign) MiniPlayerBottomSpacing else 0.dp) +
+                                    (
+                                        if (!showRail && shouldShowNavigationBar) {
+                                            navPadding - pillTopPadding +
+                                                (if (useNewMiniPlayerDesign) MiniPlayerNavGap else 0.dp)
+                                        } else {
+                                            if (useNewMiniPlayerDesign) MiniPlayerBottomSpacing else 0.dp
+                                        }
+                                    ) +
                                     MiniPlayerHeight
                             },
                         expandedBound = maxHeight,
@@ -1163,6 +1174,7 @@ class MainActivity : FragmentActivity() {
                                     topAppBarScrollBehavior,
                                     playerBottomSheetState,
                                     currentBackStackEntry,
+                                    navigationItems,
                                 ) {
                                     { screen: Screens, isSelected: Boolean ->
                                         if (playerBottomSheetState.isExpanded) {
@@ -1195,12 +1207,28 @@ class MainActivity : FragmentActivity() {
                                                 topAppBarScrollBehavior.state.resetHeightOffset()
                                             }
                                         } else {
-                                            navController.navigate(screen.route) {
-                                                popUpTo(navController.graph.startDestinationId) {
-                                                    saveState = true
+                                            // Coming from a pushed sub-screen (e.g. Library opened from the
+                                            // Home top bar): just pop back to the tab that is already in the
+                                            // back stack. popUpTo+saveState/restoreState here restored a
+                                            // stale Home entry and broke the Home screen.
+                                            val fromSubScreen =
+                                                navController.currentBackStackEntry?.destination?.route.let { r ->
+                                                    r != null && navigationItems.none { it.route == r }
                                                 }
-                                                launchSingleTop = true
-                                                restoreState = true
+                                            val popped =
+                                                fromSubScreen &&
+                                                    navController.popBackStack(screen.route, inclusive = false)
+                                            if (!popped) {
+                                                navController.navigate(screen.route) {
+                                                    popUpTo(navController.graph.startDestinationId) {
+                                                        saveState = true
+                                                    }
+                                                    launchSingleTop = true
+                                                    restoreState = true
+                                                }
+                                            }
+                                            coroutineScope.launch {
+                                                topAppBarScrollBehavior.state.resetHeightOffset()
                                             }
                                         }
                                     }
