@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Snipchat (debug-signed APK)
+    name: Build Snipchat (optimized release APK)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -71,8 +71,8 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build APK (FOSS, debug-signed so it installs directly)
-        run: ./gradlew --console=plain assembleFossDebug -x lint --warning-mode summary
+      - name: Build APK (FOSS release, R8 optimized, debug-key signed so it installs directly)
+        run: ./gradlew --console=plain assembleFossRelease -x lint --warning-mode summary
         env:
           METROLIST_APP_NAME: Snipchat
           METROLIST_APPLICATION_ID: com.snipchat.tuik
@@ -94,7 +94,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Snipchat v${VERSION_NAME}" \
-            --notes "Debug-signed build, versionCode ${VERSION_CODE}" \
+            --notes "Optimized release build (debug-key signed), versionCode ${VERSION_CODE}" \
             --prerelease
 
       # Optional extra copy. Short retention + never fails the build if quota is full.

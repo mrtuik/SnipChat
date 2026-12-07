@@ -99,6 +99,17 @@ fun NavGraphBuilder.navigationBuilder(
         LibraryScreen()
     }
 
+    composable(Screens.Chat.route) {
+        ChatListScreen(navController)
+    }
+
+    composable(
+        route = "chat/{chatId}",
+        arguments = listOf(navArgument("chatId") { type = NavType.IntType }),
+    ) {
+        ChatThreadScreen(navController, it.arguments?.getInt("chatId") ?: 0)
+    }
+
     composable(Screens.Scroll.route) {
         ScrollScreen(navController)
     }

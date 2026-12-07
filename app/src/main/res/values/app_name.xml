@@ -3,5 +3,6 @@
     <string name="app_name">Snipchat</string>
     <string name="app_name_display" translatable="false">Snipchat</string>
     <string name="scroll">Scroll</string>
+    <string name="chat">Chat</string>
     <string name="credits_original_project" translatable="false">Original project: Metrolist (GPL-3.0)</string>
 </resources>

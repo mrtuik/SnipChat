@@ -3,6 +3,8 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.metrolist.music
 
 import android.Manifest
@@ -54,6 +56,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1023,6 +1026,7 @@ class MainActivity : FragmentActivity() {
                         when (navBackStackEntry?.destination?.route) {
                             Screens.Home.route -> R.string.home
                             Screens.Search.route -> R.string.search
+                            Screens.Chat.route -> R.string.chat
                             Screens.Scroll.route -> R.string.scroll
                             Screens.Library.route -> R.string.filter_library
                             Screens.ListenTogether.route -> R.string.together
@@ -1076,6 +1080,49 @@ class MainActivity : FragmentActivity() {
                                             )
                                         },
                                         navigationIcon = {
+                                            Box(
+                                                modifier =
+                                                    Modifier
+                                                        .size(48.dp)
+                                                        .clip(CircleShape)
+                                                        .combinedClickable(
+                                                            onClick = {
+                                                                navController.navigate(Screens.Search.route) {
+                                                                    launchSingleTop = true
+                                                                }
+                                                            },
+                                                            onLongClick = {
+                                                                navController.navigate("recognition") {
+                                                                    launchSingleTop = true
+                                                                }
+                                                            },
+                                                        ),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.search),
+                                                    contentDescription = stringResource(R.string.search),
+                                                    modifier = Modifier.size(24.dp),
+                                                )
+                                            }
+                                        },
+                                        actions = {
+                                            if (showHistoryButton) {
+                                                IconButton(onClick = { navController.navigate("history") }) {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.history),
+                                                        contentDescription = stringResource(R.string.history),
+                                                    )
+                                                }
+                                            }
+                                            if (listenTogetherInTopBar) {
+                                                IconButton(onClick = { navController.navigate("listen_together_from_topbar") }) {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.group_outlined),
+                                                        contentDescription = stringResource(R.string.together),
+                                                    )
+                                                }
+                                            }
                                             IconButton(onClick = { showAccountDialog = true }) {
                                                 BadgedBox(badge = {
                                                     if (latestVersionName != BuildConfig.BASE_VERSION_NAME) {
@@ -1098,24 +1145,6 @@ class MainActivity : FragmentActivity() {
                                                             modifier = Modifier.size(28.dp),
                                                         )
                                                     }
-                                                }
-                                            }
-                                        },
-                                        actions = {
-                                            if (showHistoryButton) {
-                                                IconButton(onClick = { navController.navigate("history") }) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.history),
-                                                        contentDescription = stringResource(R.string.history),
-                                                    )
-                                                }
-                                            }
-                                            if (listenTogetherInTopBar) {
-                                                IconButton(onClick = { navController.navigate("listen_together_from_topbar") }) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.group_outlined),
-                                                        contentDescription = stringResource(R.string.together),
-                                                    )
                                                 }
                                             }
                                         },

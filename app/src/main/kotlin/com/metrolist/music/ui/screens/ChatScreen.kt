@@ -1,0 +1,332 @@
+/**
+ * Snipchat (C) 2026
+ * Based on Metrolist (GPL-3.0). Licensed under GPL-3.0.
+ *
+ * Chat tab: conversation list + thread. Friends are the same demo pairs as the home stories.
+ * Messages live in memory only (no backend yet), so the screen stays light and instant.
+ */
+
+package com.metrolist.music.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.metrolist.music.LocalPlayerAwareWindowInsets
+import com.metrolist.music.R
+
+private data class ChatFriend(
+    val id: Int,
+    val nameA: String,
+    val nameB: String,
+    val ring: Color,
+    val tint: Color,
+) {
+    val title: String get() = "$nameA & $nameB"
+}
+
+private data class ChatMessage(
+    val text: String,
+    val mine: Boolean,
+)
+
+private val chatFriends =
+    listOf(
+        ChatFriend(0, "A", "R", Color(0xFF3B6CFF), Color(0xFF1F3A8A)),
+        ChatFriend(1, "S", "M", Color(0xFFDDDDDD), Color(0xFF3A3A44)),
+        ChatFriend(2, "K", "J", Color(0xFF2ED573), Color(0xFF136B3C)),
+        ChatFriend(3, "N", "P", Color(0xFFB36BFF), Color(0xFF5B2A99)),
+    )
+
+private val chatThreads = HashMap<Int, SnapshotStateList<ChatMessage>>()
+
+private fun threadFor(id: Int): SnapshotStateList<ChatMessage> = chatThreads.getOrPut(id) { mutableStateListOf() }
+
+@Composable
+private fun ChatAvatar(
+    letter: String,
+    color: Color,
+    size: Int,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(size.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.45f)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(letter, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size / 2.4f).sp)
+    }
+}
+
+@Composable
+private fun ChatPairAvatar(
+    friend: ChatFriend,
+    size: Int = 44,
+) {
+    Row(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .border(2.dp, friend.ring, RoundedCornerShape(50))
+                .padding(3.dp),
+    ) {
+        ChatAvatar(friend.nameA, friend.ring, size)
+        Spacer(Modifier.width(2.dp))
+        ChatAvatar(friend.nameB, friend.tint, size)
+    }
+}
+
+@Composable
+fun ChatListScreen(navController: NavController) {
+    val bottomPadding = LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom).asPaddingValues()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = "Chat",
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            modifier =
+                Modifier
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = bottomPadding,
+        ) {
+            items(chatFriends, key = { it.id }) { friend ->
+                val last = threadFor(friend.id).lastOrNull()
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { navController.navigate("chat/${friend.id}") }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ChatPairAvatar(friend)
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            friend.title,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp,
+                        )
+                        Text(
+                            text = last?.let { (if (it.mine) "You: " else "") + it.text } ?: "Tap to start chatting",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ChatThreadScreen(
+    navController: NavController,
+    chatId: Int,
+) {
+    val friend = chatFriends.firstOrNull { it.id == chatId } ?: chatFriends[0]
+    val messages = remember(chatId) { threadFor(chatId) }
+    var input by rememberSaveable(chatId) { mutableStateOf("") }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
+    }
+
+    val send = {
+        val text = input.trim()
+        if (text.isNotEmpty()) {
+            messages.add(ChatMessage(text, mine = true))
+            input = ""
+        }
+    }
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding(),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable { navController.navigateUp() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.arrow_back),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            ChatPairAvatar(friend, size = 32)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                friend.title,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 17.sp,
+            )
+        }
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (messages.isEmpty()) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center).padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        "Say hi to ${friend.title}",
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Messages stay on this device for now. Online chat comes with the backend.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                    )
+                }
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(messages.size, key = { it }) { index ->
+                        val msg = messages[index]
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = if (msg.mine) Arrangement.End else Arrangement.Start,
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .widthIn(max = 280.dp)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(if (msg.mine) Color(0xFF2F5BFF) else Color.White.copy(alpha = 0.1f))
+                                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                            ) {
+                                Text(msg.text, color = Color.White, fontSize = 15.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+            ) {
+                if (input.isEmpty()) {
+                    Text("Message", color = Color.White.copy(alpha = 0.45f), fontSize = 15.sp)
+                }
+                BasicTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
+                    cursorBrush = SolidColor(Color.White),
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier =
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF2F5BFF))
+                        .clickable { send() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.send),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}

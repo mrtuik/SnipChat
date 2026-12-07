@@ -31,6 +31,13 @@ sealed class Screens(
         route = "search_input"
     )
 
+    object Chat : Screens(
+        titleId = R.string.chat,
+        iconIdInactive = R.drawable.chat,
+        iconIdActive = R.drawable.chat,
+        route = "chat"
+    )
+
     object Scroll : Screens(
         titleId = R.string.scroll,
         iconIdInactive = R.drawable.music_scroll,
@@ -53,6 +60,6 @@ sealed class Screens(
     )
 
     companion object {
-        val MainScreens = listOf(Home, Search, Scroll, Library)
+        val MainScreens = listOf(Home, Chat, Scroll, Library)
     }
 }

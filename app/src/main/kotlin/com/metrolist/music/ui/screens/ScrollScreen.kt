@@ -364,12 +364,13 @@ fun ScrollScreen(navController: NavController) {
                 ),
         ) {
             val art = meta?.thumbnailUrl?.resize(800, 800)
+            val bgArt = meta?.thumbnailUrl?.resize(96, 96)
             // Blurred, darkened copy of the cover = the tinted background.
             AsyncImage(
-                model = art,
+                model = bgArt,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().blur(64.dp).alpha(0.6f),
+                modifier = Modifier.fillMaxSize().blur(24.dp).alpha(0.6f),
             )
             Box(
                 Modifier.fillMaxSize().background(
