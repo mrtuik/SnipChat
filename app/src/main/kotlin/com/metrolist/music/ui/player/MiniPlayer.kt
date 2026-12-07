@@ -327,7 +327,7 @@ private fun NewMiniPlayer(
                 .fillMaxWidth()
                 .height(MiniPlayerHeight)
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = 12.dp)
+                .padding(horizontal = 16.dp)
                 .let { baseModifier ->
                     if (swipeThumbnail) {
                         baseModifier.pointerInput(Unit) {
@@ -398,15 +398,9 @@ private fun NewMiniPlayer(
                     .then(if (isTabletLandscape) Modifier.width(500.dp).align(Alignment.Center) else Modifier.fillMaxWidth())
                     .height(64.dp)
                     .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
-                    .shadow(
-                        elevation = 4.dp,
-                        shape = RoundedCornerShape(8.dp),
-                        ambientColor = Color.Black,
-                        spotColor = Color.Black,
-                    )
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(32.dp))
                     .background(color = backgroundColor)
-                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(8.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(32.dp))
                     .clickable(
                         interactionSource = interactionSource,
                         indication = LocalIndication.current,
@@ -455,7 +449,7 @@ private fun NewMiniPlayer(
                 modifier =
                     Modifier
                         .align(Alignment.BottomStart)
-                        .padding(horizontal = 8.dp)
+                        .padding(horizontal = 28.dp)
                         .fillMaxWidth()
                         .height(2.dp)
                         .drawWithContent {
@@ -466,7 +460,7 @@ private fun NewMiniPlayer(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                modifier = Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             ) {
                 // Song thumbnail (left)
                 NewMiniPlayerThumbnail(mediaMetadata = mediaMetadata)

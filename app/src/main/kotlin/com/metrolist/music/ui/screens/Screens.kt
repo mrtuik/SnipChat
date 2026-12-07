@@ -52,6 +52,13 @@ sealed class Screens(
         route = "listen_together"
     )
 
+    object Profile : Screens(
+        titleId = R.string.account,
+        iconIdInactive = R.drawable.account,
+        iconIdActive = R.drawable.account,
+        route = "profile"
+    )
+
     object Library : Screens(
         titleId = R.string.filter_library,
         iconIdInactive = R.drawable.library_music_outlined,
@@ -60,6 +67,6 @@ sealed class Screens(
     )
 
     companion object {
-        val MainScreens = listOf(Home, Chat, Scroll, Library)
+        val MainScreens = listOf(Home, Chat, Scroll, Profile)
     }
 }

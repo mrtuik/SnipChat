@@ -72,6 +72,9 @@ fun NavGraphBuilder.navigationBuilder(
     latestVersionName: String,
     activity: Activity,
     snackbarHostState: SnackbarHostState,
+    profileName: String = "Guest",
+    profileImageUrl: String? = null,
+    onOpenAccount: () -> Unit = {},
 ) {
     composable(Screens.Home.route) {
         HomeScreen(snackbarHostState = snackbarHostState)
@@ -97,6 +100,10 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable(Screens.Library.route) {
         LibraryScreen()
+    }
+
+    composable(Screens.Profile.route) {
+        ProfileScreen(navController, profileName, profileImageUrl, onOpenAccount)
     }
 
     composable(Screens.Chat.route) {

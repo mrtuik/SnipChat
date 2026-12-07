@@ -739,6 +739,7 @@ class MainActivity : FragmentActivity() {
 
                 val homeViewModel: HomeViewModel = hiltViewModel()
                 val accountImageUrl by homeViewModel.accountImageUrl.collectAsStateWithLifecycle()
+                val accountName by homeViewModel.accountName.collectAsStateWithLifecycle()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }
 
@@ -826,6 +827,7 @@ class MainActivity : FragmentActivity() {
                     remember(currentRoute, navigationItemRoutes) {
                         currentRoute == null ||
                             navigationItemRoutes.contains(currentRoute) ||
+                            currentRoute == Screens.Library.route ||
                             currentRoute!!.startsWith("search/")
                     }
 
@@ -849,7 +851,9 @@ class MainActivity : FragmentActivity() {
 
                 // Scroll tab is its own full-screen player: collapse the mini player to 0dp
                 // (animated by the bottom sheet) so it is hidden and takes no bottom padding.
-                val isScrollRoute = currentRoute == Screens.Scroll.route
+                // Chat threads also hide it, so the message box is never covered.
+                val isScrollRoute =
+                    currentRoute == Screens.Scroll.route || currentRoute?.startsWith("chat/") == true
                 val playerBottomSheetState =
                     rememberBottomSheetState(
                         dismissedBound = 0.dp,
@@ -1027,6 +1031,7 @@ class MainActivity : FragmentActivity() {
                             Screens.Home.route -> R.string.home
                             Screens.Search.route -> R.string.search
                             Screens.Chat.route -> R.string.chat
+                            Screens.Profile.route -> R.string.account
                             Screens.Scroll.route -> R.string.scroll
                             Screens.Library.route -> R.string.filter_library
                             Screens.ListenTogether.route -> R.string.together
@@ -1107,44 +1112,22 @@ class MainActivity : FragmentActivity() {
                                             }
                                         },
                                         actions = {
-                                            if (showHistoryButton) {
-                                                IconButton(onClick = { navController.navigate("history") }) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.history),
-                                                        contentDescription = stringResource(R.string.history),
-                                                    )
-                                                }
-                                            }
-                                            if (listenTogetherInTopBar) {
-                                                IconButton(onClick = { navController.navigate("listen_together_from_topbar") }) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.group_outlined),
-                                                        contentDescription = stringResource(R.string.together),
-                                                    )
-                                                }
-                                            }
-                                            IconButton(onClick = { showAccountDialog = true }) {
+                                            IconButton(
+                                                onClick = {
+                                                    navController.navigate(Screens.Library.route) {
+                                                        launchSingleTop = true
+                                                    }
+                                                },
+                                            ) {
                                                 BadgedBox(badge = {
                                                     if (latestVersionName != BuildConfig.BASE_VERSION_NAME) {
                                                         Badge()
                                                     }
                                                 }) {
-                                                    if (accountImageUrl != null) {
-                                                        AsyncImage(
-                                                            model = accountImageUrl,
-                                                            contentDescription = stringResource(R.string.account),
-                                                            modifier =
-                                                                Modifier
-                                                                    .size(28.dp)
-                                                                    .clip(CircleShape),
-                                                        )
-                                                    } else {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.account),
-                                                            contentDescription = stringResource(R.string.account),
-                                                            modifier = Modifier.size(28.dp),
-                                                        )
-                                                    }
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.library_music),
+                                                        contentDescription = stringResource(R.string.filter_library),
+                                                    )
                                                 }
                                             }
                                         },
@@ -1253,6 +1236,7 @@ class MainActivity : FragmentActivity() {
                                         slimNav = slimNav,
                                         onSearchLongClick = onSearchLongClick,
                                         onHomeLongHold = { showAccountDialog = true },
+                                        profileImageUrl = accountImageUrl,
                                         modifier =
                                             Modifier
                                                 .align(Alignment.BottomCenter)
@@ -1428,6 +1412,9 @@ class MainActivity : FragmentActivity() {
                                         latestVersionName = latestVersionName,
                                         activity = this@MainActivity,
                                         snackbarHostState = snackbarHostState,
+                                        profileName = accountName,
+                                        profileImageUrl = accountImageUrl,
+                                        onOpenAccount = { showAccountDialog = true },
                                     )
                                 }
                             }

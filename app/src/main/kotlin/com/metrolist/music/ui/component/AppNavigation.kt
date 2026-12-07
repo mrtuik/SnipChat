@@ -42,6 +42,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import com.metrolist.music.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -166,22 +170,34 @@ fun AppNavigationBar(
     slimNav: Boolean = false,
     onSearchLongClick: (() -> Unit)? = null,
     onHomeLongHold: (() -> Unit)? = null,
+    profileImageUrl: String? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val viewConfiguration = LocalViewConfiguration.current
 
     // Snipchat floating glass tab bar (icons only, round highlight on the active tab).
     val pillShape = RoundedCornerShape(50)
-    val pillColor = Color(0xFF17171D).copy(alpha = 0.94f)
+    val pillColor = Color(0xFF17171D)
     val pillBorder = Color.White.copy(alpha = 0.14f)
     val selectedTint = Color.White
     val unselectedTint = Color.White.copy(alpha = 0.55f)
 
-    Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
+    val scrimColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
+    Box(
+        modifier =
+            modifier.background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.35f to scrimColor.copy(alpha = 0.92f),
+                    1f to scrimColor,
+                ),
+            ),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Row(
             modifier =
                 Modifier
-                    .padding(top = if (slimNav) 4.dp else 8.dp, start = 28.dp, end = 28.dp)
+                    .padding(top = if (slimNav) 4.dp else 8.dp, start = 16.dp, end = 16.dp)
                     .fillMaxWidth()
                     .height(if (slimNav) 54.dp else 60.dp)
                     .clip(pillShape)
@@ -239,7 +255,9 @@ fun AppNavigationBar(
                         Modifier
                             .size(46.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(if (isSelected) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+                            .background(
+                                if (isSelected && screen != Screens.Profile) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+                            )
                             .clickable(
                                 interactionSource = interactionSource,
                                 indication = null,
@@ -251,12 +269,47 @@ fun AppNavigationBar(
                             ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = label,
-                        tint = if (isSelected) selectedTint else unselectedTint,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    if (screen == Screens.Profile) {
+                        // Instagram-style profile tab: round photo, white ring when selected.
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .border(
+                                        if (isSelected) 2.dp else 1.dp,
+                                        if (isSelected) selectedTint else unselectedTint,
+                                        CircleShape,
+                                    )
+                                    .padding(3.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (profileImageUrl != null) {
+                                AsyncImage(
+                                    model = profileImageUrl,
+                                    contentDescription = label,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.account),
+                                    contentDescription = label,
+                                    tint = if (isSelected) selectedTint else unselectedTint,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    } else {
+                        Icon(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = label,
+                            tint = if (isSelected) selectedTint else unselectedTint,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
             }
         }

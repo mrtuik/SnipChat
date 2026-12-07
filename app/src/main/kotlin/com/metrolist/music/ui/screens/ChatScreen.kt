@@ -35,6 +35,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,7 +90,31 @@ private val chatFriends =
 
 private val chatThreads = HashMap<Int, SnapshotStateList<ChatMessage>>()
 
-private fun threadFor(id: Int): SnapshotStateList<ChatMessage> = chatThreads.getOrPut(id) { mutableStateListOf() }
+private const val CHAT_PREFS = "snip_chat"
+private const val NEWLINE_MARK = '\u0001'
+
+/** Messages are kept on this device: one line per message, first char = 1 (mine) or 0 (theirs). */
+private fun threadFor(
+    context: Context,
+    id: Int,
+): SnapshotStateList<ChatMessage> =
+    chatThreads.getOrPut(id) {
+        val list = mutableStateListOf<ChatMessage>()
+        val raw = context.getSharedPreferences(CHAT_PREFS, Context.MODE_PRIVATE).getString("t$id", "").orEmpty()
+        raw.split('\n').filter { it.length > 1 }.forEach { line ->
+            list.add(ChatMessage(line.substring(1).replace(NEWLINE_MARK, '\n'), line[0] == '1'))
+        }
+        list
+    }
+
+private fun saveThread(
+    context: Context,
+    id: Int,
+    messages: List<ChatMessage>,
+) {
+    val raw = messages.takeLast(300).joinToString("\n") { (if (it.mine) "1" else "0") + it.text.replace('\n', NEWLINE_MARK) }
+    context.getSharedPreferences(CHAT_PREFS, Context.MODE_PRIVATE).edit().putString("t$id", raw).apply()
+}
 
 @Composable
 private fun ChatAvatar(
@@ -128,7 +154,10 @@ private fun ChatPairAvatar(
 
 @Composable
 fun ChatListScreen(navController: NavController) {
+    val context = LocalContext.current
     val bottomPadding = LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom).asPaddingValues()
+    var filter by rememberSaveable { mutableStateOf("") }
+    val shown = chatFriends.filter { filter.isBlank() || it.title.contains(filter.trim(), ignoreCase = true) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
@@ -139,15 +168,39 @@ fun ChatListScreen(navController: NavController) {
             modifier =
                 Modifier
                     .statusBarsPadding()
-                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
         )
+
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+        ) {
+            if (filter.isEmpty()) {
+                Text("Search friends", color = Color.White.copy(alpha = 0.45f), fontSize = 15.sp)
+            }
+            BasicTextField(
+                value = filter,
+                onValueChange = { filter = it },
+                singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
+                cursorBrush = SolidColor(Color.White),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = bottomPadding,
         ) {
-            items(chatFriends, key = { it.id }) { friend ->
-                val last = threadFor(friend.id).lastOrNull()
+            items(shown, key = { it.id }) { friend ->
+                val last = threadFor(context, friend.id).lastOrNull()
                 Row(
                     modifier =
                         Modifier
@@ -166,7 +219,7 @@ fun ChatListScreen(navController: NavController) {
                             fontSize = 16.sp,
                         )
                         Text(
-                            text = last?.let { (if (it.mine) "You: " else "") + it.text } ?: "Tap to start chatting",
+                            text = last?.let { (if (it.mine) "You: " else "") + it.text.replace('\n', ' ') } ?: "Tap to start chatting",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp,
                             maxLines = 1,
@@ -184,8 +237,9 @@ fun ChatThreadScreen(
     navController: NavController,
     chatId: Int,
 ) {
+    val context = LocalContext.current
     val friend = chatFriends.firstOrNull { it.id == chatId } ?: chatFriends[0]
-    val messages = remember(chatId) { threadFor(chatId) }
+    val messages = remember(chatId) { threadFor(context, chatId) }
     var input by rememberSaveable(chatId) { mutableStateOf("") }
     val listState = rememberLazyListState()
 
@@ -197,6 +251,7 @@ fun ChatThreadScreen(
         val text = input.trim()
         if (text.isNotEmpty()) {
             messages.add(ChatMessage(text, mine = true))
+            saveThread(context, chatId, messages)
             input = ""
         }
     }
@@ -252,7 +307,7 @@ fun ChatThreadScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Messages stay on this device for now. Online chat comes with the backend.",
+                        "Messages are saved on this device. Online chat comes with the backend.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp,
                     )
