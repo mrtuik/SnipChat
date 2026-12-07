@@ -66,15 +66,14 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
+import com.metrolist.music.ui.component.SnipProfileAvatar
 
 private data class ChatFriend(
     val id: Int,
-    val nameA: String,
-    val nameB: String,
+    val name: String,
     val ring: Color,
-    val tint: Color,
 ) {
-    val title: String get() = "$nameA & $nameB"
+    val title: String get() = name
 }
 
 private data class ChatMessage(
@@ -84,10 +83,10 @@ private data class ChatMessage(
 
 private val chatFriends =
     listOf(
-        ChatFriend(0, "A", "R", Color(0xFF3B6CFF), Color(0xFF1F3A8A)),
-        ChatFriend(1, "S", "M", Color(0xFFDDDDDD), Color(0xFF3A3A44)),
-        ChatFriend(2, "K", "J", Color(0xFF2ED573), Color(0xFF136B3C)),
-        ChatFriend(3, "N", "P", Color(0xFFB36BFF), Color(0xFF5B2A99)),
+        ChatFriend(0, "Aarav", Color(0xFF3B6CFF)),
+        ChatFriend(1, "Sara", Color(0xFFDDDDDD)),
+        ChatFriend(2, "Kabir", Color(0xFF2ED573)),
+        ChatFriend(3, "Nisha", Color(0xFFB36BFF)),
     )
 
 private val chatThreads = HashMap<Int, SnapshotStateList<ChatMessage>>()
@@ -116,68 +115,6 @@ private fun saveThread(
 ) {
     val raw = messages.takeLast(300).joinToString("\n") { (if (it.mine) "1" else "0") + it.text.replace('\n', NEWLINE_MARK) }
     context.getSharedPreferences(CHAT_PREFS, Context.MODE_PRIVATE).edit().putString("t$id", raw).apply()
-}
-
-@Composable
-private fun ChatAvatar(
-    letter: String,
-    color: Color,
-    size: Dp,
-    modifier: Modifier = Modifier,
-) {
-    // Fully opaque gradient so overlapping circles never show through each other.
-    Box(
-        modifier =
-            modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(color, lerp(color, Color.Black, 0.4f)))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(letter, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value / 2.3f).sp)
-    }
-}
-
-/**
- * Instagram / iMessage style pair avatar: two round photos overlapping diagonally inside one
- * square, with a cut-out border (matches the background) and a small green "online" dot.
- */
-@Composable
-private fun ChatPairAvatar(
-    friend: ChatFriend,
-    size: Dp = 58.dp,
-    showOnline: Boolean = true,
-) {
-    val cutout = MaterialTheme.colorScheme.background
-    val circle = size * 0.68f
-    Box(modifier = Modifier.size(size)) {
-        ChatAvatar(
-            letter = friend.nameA,
-            color = friend.ring,
-            size = circle,
-            modifier = Modifier.align(Alignment.TopStart),
-        )
-        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-            ChatAvatar(
-                letter = friend.nameB,
-                color = friend.tint,
-                size = circle,
-                modifier = Modifier.border(2.5.dp, cutout, CircleShape),
-            )
-        }
-        if (showOnline) {
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(size * 0.26f)
-                        .border(2.dp, cutout, CircleShape)
-                        .padding(2.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF2ED573)),
-            )
-        }
-    }
 }
 
 @Composable
@@ -237,7 +174,7 @@ fun ChatListScreen(navController: NavController) {
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ChatPairAvatar(friend)
+                    SnipProfileAvatar(name = friend.name, color = friend.ring, size = 60.dp, hasStory = true, online = true)
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -312,7 +249,7 @@ fun ChatThreadScreen(
                 )
             }
             Spacer(Modifier.width(4.dp))
-            ChatPairAvatar(friend, size = 42.dp, showOnline = false)
+            SnipProfileAvatar(name = friend.name, color = friend.ring, size = 40.dp)
             Spacer(Modifier.width(10.dp))
             Text(
                 friend.title,

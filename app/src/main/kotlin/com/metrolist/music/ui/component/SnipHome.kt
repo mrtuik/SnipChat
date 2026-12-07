@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,8 +59,7 @@ private val SnipGlass = Color.White.copy(alpha = 0.07f)
 private val SnipGlassBorder = Color.White.copy(alpha = 0.12f)
 
 private data class SnipStory(
-    val nameA: String,
-    val nameB: String,
+    val name: String,
     val ring: Color,
     val song: String,
     val artist: String,
@@ -69,31 +69,13 @@ private data class SnipStory(
 
 private val demoStories =
     listOf(
-        SnipStory("A", "R", Color(0xFF3B6CFF), "505", "Arctic Monkeys", Color(0xFF1F3A8A), Color(0xFF0B1020)),
-        SnipStory("S", "M", Color(0xFFDDDDDD), "Ocean Eyes", "Billie Eilish", Color(0xFF3A3A44), Color(0xFF0D0D10)),
-        SnipStory("K", "J", Color(0xFF2ED573), "Sunflower", "Post Malone", Color(0xFF136B3C), Color(0xFF07140D)),
-        SnipStory("N", "P", Color(0xFFB36BFF), "Midnight City", "M83", Color(0xFF5B2A99), Color(0xFF120A1F)),
+        SnipStory("Aarav", Color(0xFF3B6CFF), "505", "Arctic Monkeys", Color(0xFF1F3A8A), Color(0xFF0B1020)),
+        SnipStory("Sara", Color(0xFFDDDDDD), "Ocean Eyes", "Billie Eilish", Color(0xFF3A3A44), Color(0xFF0D0D10)),
+        SnipStory("Kabir", Color(0xFF2ED573), "Sunflower", "Post Malone", Color(0xFF136B3C), Color(0xFF07140D)),
+        SnipStory("Nisha", Color(0xFFB36BFF), "Midnight City", "M83", Color(0xFF5B2A99), Color(0xFF120A1F)),
     )
 
-@Composable
-private fun SnipAvatar(
-    letter: String,
-    color: Color,
-    size: Int = 38,
-) {
-    Box(
-        modifier =
-            Modifier
-                .size(size.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.45f)))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(letter, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size / 2.4f).sp)
-    }
-}
-
-/** Top row from the reference: "add story" circle + pill-shaped rings holding two avatars each. */
+/** Top row, Instagram / WhatsApp style: "your story" with a + badge, then one round profile per friend with a story ring and name. */
 @Composable
 fun SnipStoriesRow(modifier: Modifier = Modifier) {
     var openStory by remember { mutableStateOf<SnipStory?>(null) }
@@ -105,40 +87,61 @@ fun SnipStoriesRow(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(SnipGlass)
-                    .border(1.dp, SnipGlassBorder, CircleShape)
-                    .clickable { showAdd = true },
-            contentAlignment = Alignment.Center,
+        Column(
+            modifier = Modifier.width(68.dp).clickable { showAdd = true },
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.add),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(22.dp),
-            )
+            Box(modifier = Modifier.size(68.dp)) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(68.dp)
+                            .clip(CircleShape)
+                            .background(SnipGlass)
+                            .border(1.dp, SnipGlassBorder, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.account),
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(24.dp)
+                            .border(2.dp, MaterialTheme.colorScheme.background, CircleShape)
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF1ED760)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.add),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("Your story", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
 
         demoStories.forEach { story ->
-            Row(
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .border(2.dp, story.ring, RoundedCornerShape(50))
-                        .background(SnipGlass)
-                        .clickable { openStory = story }
-                        .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Column(
+                modifier = Modifier.width(68.dp).clickable { openStory = story },
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SnipAvatar(story.nameA, story.ring)
-                SnipAvatar(story.nameB, story.top)
+                SnipProfileAvatar(name = story.name, color = story.ring, size = 68.dp, hasStory = true)
+                Spacer(Modifier.height(6.dp))
+                Text(story.name, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -184,11 +187,12 @@ private fun SnipStoryViewer(
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SnipAvatar(story.nameA, story.ring, 36)
-                    Spacer(Modifier.width(6.dp))
-                    SnipAvatar(story.nameB, story.top, 36)
+                    SnipProfileAvatar(name = story.name, color = story.ring, size = 40.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("Listening now", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Column {
+                        Text(story.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Listening now", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                    }
                 }
             }
 
